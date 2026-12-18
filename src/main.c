@@ -42,10 +42,6 @@
 #include "conio_helpers.h"
 #endif
 
-extern uint16_t fn_network_bw;
-extern uint8_t fn_network_conn;
-extern uint8_t fn_network_error;
-
 int main(void)
 {
 #ifdef __PMD85__
@@ -57,7 +53,7 @@ int main(void)
 #ifdef __MSDOS__
   init_msdos();
 #endif
-  init_appkey();
+  init_bw_appkey();
 
 #ifdef __ADAM__
   init_vdp();

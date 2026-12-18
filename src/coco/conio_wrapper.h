@@ -34,9 +34,11 @@ unsigned char wherey(void);
 
 #define isprint(c) (c>=0x20 && c<=0x8E)
 
-#define kbhit() inkey()
+#define kbhit() key_pop()
 
 byte cgetc(void);
+void key_poll(void);
+byte key_pop(void);
 
 byte cgetc_cursor(void);
 
@@ -53,6 +55,7 @@ unsigned char doesclrscrafterexit (void);
 void hirestxt_init(void);
 
 void switch_colorset(void);
+void flash_colorset(void);
 
 void init_double_buffer(void);
 void shutdown_double_buffer(void);

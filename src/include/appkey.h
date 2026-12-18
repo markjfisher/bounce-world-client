@@ -15,7 +15,7 @@
 #define ENDPOINT_LEN 60
 #define NAME_LEN 8
 
-void init_appkey(void);
+void init_bw_appkey(void);
 bool read_appkey(char *buffer, uint8_t max_len, uint8_t key);
 bool write_appkey(char *buffer, uint8_t key);
 

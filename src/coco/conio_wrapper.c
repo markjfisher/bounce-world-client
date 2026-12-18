@@ -39,18 +39,51 @@ void hirestxt_init(void)
 	init_double_buffer();
 }
 
+static byte key_ring[8];
+static byte key_head;
+static byte key_count;
+static byte key_prev;
+
+void key_poll(void)
+{
+	byte k = inkey();
+
+	if (k && !key_prev && key_count < 8)
+	{
+		key_ring[(key_head + key_count) & 7] = k;
+		key_count++;
+	}
+	key_prev = k;
+}
+
+byte key_pop(void)
+{
+	byte k;
+
+	if (!key_count)
+		key_poll();
+	if (!key_count)
+		return 0;
+
+	k = key_ring[key_head];
+	key_head = (key_head + 1) & 7;
+	key_count--;
+	return k;
+}
+
 void switch_colorset(void)
 {
-	if (colorset == 0)
-	{
-		colorset = 1;
-	}
-	else
-	{
-		colorset = 0;
-	}
+	colorset = (colorset + 1) & 3;
+	screen(1, (colorset >> 1) & 1);
+	setScreenInverted(colorset & 1);
+}
 
-	screen(1, colorset);
+void flash_colorset(void)
+{
+	static byte flash_phase = 0;
+
+	flash_phase ^= 1;
+	screen(1, ((colorset >> 1) & 1) ^ flash_phase);
 }
 
 unsigned char wherex(void)
