@@ -28,7 +28,54 @@
 // platform specific values will be supplied here:
 #include "screen.h"
 
+#ifndef _CMOC_VERSION_
 extern uint8_t fn_default_timeout;
+#endif
+
+#ifdef _CMOC_VERSION_
+#define POLL_QUIET     30  /* with proceed: ask anyway after this many jiffies */
+#define PROCEED_MISSES 3   /* unannounced reads in a row: proceed is given up */
+#define PROCEED_RATE   8   /* proceed interrupt rate, ms */
+
+static uint8_t proceed, misses, more;
+static word polled;
+
+// like network_read_nb, but returns 0 without a status call while proceed is quiet
+static int16_t read_ready(uint8_t *buf, uint16_t len)
+{
+	NetworkStatus st;
+	uint8_t unit = network_unit(server_url);
+	uint8_t told = more;
+	word now = getTimer();
+	int16_t n;
+
+	if (!more && proceed) {
+		if (network_proceed())
+			told = 1;
+		else if ((word) (now - polled) < POLL_QUIET)
+			return 0;
+	}
+	polled = now;
+	more = 0;
+
+	if (network_unit_status(unit, &st))
+		return -FN_ERR_IO_ERROR;
+	if (!st.avail)
+		return 0;
+	if (st.avail > len)
+		more = 1;
+	else
+		len = st.avail;
+
+	n = network_bus_read(FUJI_DEVICEID_NETWORK + unit - 1, buf, len);
+
+	if (told)
+		misses = 0;
+	else if (proceed && ++misses >= PROCEED_MISSES)
+		proceed = 0;
+	return n;
+}
+#endif
 
 // extern void debug();
 
@@ -67,10 +114,19 @@ void request_client_data() {
 }
 
 void connect_service() {
+#ifdef _CMOC_VERSION_
+	err = network_open(server_url, 0x0C, 0);
+	handle_err("connect");
+	proceed = network_has_proceed();
+	if (proceed)
+		network_set_interrupt_rate(server_url, PROCEED_RATE);
+	polled = getTimer();
+#else
 	fn_default_timeout = 2;
 	err = network_open(server_url, 0x0C, 0);
 	fn_default_timeout = 15;
 	handle_err("connect");
+#endif
 }
 
 void disconnect_service() {
@@ -91,7 +147,11 @@ static int16_t read_raw(uint8_t *buf, int16_t len)
 	int16_t n;
 
 	while (total < len) {
+#ifdef _CMOC_VERSION_
+		n = read_ready(buf + total, len - total);
+#else
 		n = network_read(server_url, buf + total, len - total);
+#endif
 		if (n < 0) {
 			err = -n;
 			handle_err("read_raw");
@@ -145,7 +205,11 @@ int16_t read_response_min(uint8_t *buf, int16_t min_payload, int16_t max_payload
 	uint8_t have_header = 0;
 
 	while (total < need_total) {
+#ifdef _CMOC_VERSION_
+		n = read_ready(buf + total, max_total - total);
+#else
 		n = network_read_nb(server_url, buf + total, max_total - total);
+#endif
 		if (n < 0) {
 			err = -n;
 			handle_err("read_response_min");

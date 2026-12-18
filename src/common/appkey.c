@@ -15,7 +15,7 @@
 
 char read_buffer[65];
 
-void init_appkey(void) {
+void init_bw_appkey(void) {
     fuji_set_appkey_details(CREATOR_ID, BOUNCY_WORLD_APP_ID, DEFAULT);
 }
 

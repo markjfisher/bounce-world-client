@@ -14,7 +14,7 @@ void collision_fx()
         // Use screen colors for flash effect
         for (int i = 0; i < 4; i++)
         {
-            switch_colorset();
+            flash_colorset();
             delay((5)); 
         }
     }
